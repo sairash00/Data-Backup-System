@@ -1,36 +1,71 @@
 import chokidar from 'chokidar';
 import path from 'path';
-import fs from 'fs/promises';
+import fs from 'fs';
 import {fileURLToPath} from 'url';
+import { io } from 'socket.io-client';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const watchFolder = path.join(__dirname, "BackupFolder");
+if(!fs.existsSync(watchFolder)){
+  fs.mkdirSync(watchFolder);
+  console.log('created uploads directory')
+}
 
 const watcher = chokidar.watch(watchFolder, {
     ignored: /(^|[\/\\])\../,
     persistent: true,
-    ingnoreInitial: true,
+    ignoreInitial: true,
 })
 
-watcher.on("add", filepath => {
-    console.log(`File added : ${filepath}`);
-    // handle file
-    handleFile(filepath);
+watcher.on("add", filePath => {
+
+  const fileName = path.basename(filePath);
+
+  try {
+    const fileBuffer = fs.readFileSync(filePath);
+
+    console.log(" sending file to server");
+
+    socket.emit("fileUpload",{
+      fileName,
+      buffer: fileBuffer
+    })
+
+  } catch (error) {
+    console.error("error processing file", error.message)
+  }
+
 })
 
-watcher.on("change", filepath => {
-    console.log(`file changed : ${filepath}`);
-    // handle file
-    handleFile(filepath);
+watcher.on("change", filePath => {
+  const fileName = path.basename(filePath);
+  
+  try {
+    const fileBuffer = fs.readFileSync(filePath);
+
+    console.log(" sending file to server");
+
+    socket.emit("fileUpload",{
+      fileName,
+      buffer: fileBuffer
+    })
+
+  } catch (error) {
+    console.error("error processing file", error.message)
+  }
 })
 
-watcher.on("unlink", filepath => {
-    console.log(`file removed : ${filepath}`);
-    // handle file
-    handleFile(filepath);
+watcher.on("unlink", filePath => {
+    console.log(`file removed : ${filePath}`);
+    socket.emit("fileRemoved", {
+        fileName: path.basename(filePath)
+    });
 })
+
+// connecting to the socket server
+const socket = io("http://localhost:3000");
 
 
 // Async function to read and process a file (called on add/change)

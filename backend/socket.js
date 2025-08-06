@@ -21,7 +21,12 @@ const socketHandler = (io) => {
                 const ext = path.extname(fileName).toLowerCase();
                 const tempPath = path.join(tempDir, fileName);
 
+                if(fs.existsSync(tempPath)) {
+                    fs.unlinkSync(tempPath);
+                    console.log("old file deleted and updated with new one")
+                }
 
+                console.log(tempPath)
                 fs.writeFileSync(tempPath, Buffer.from(buffer));
                 console.log("file saved to temp" + fileName);
 
@@ -35,8 +40,8 @@ const socketHandler = (io) => {
                 }
 
 
-                fs.unlinkSync(tempPath);
-                console.log("temp file deleted");
+                // fs.unlinkSync(tempPath);
+                // console.log("temp file deleted");
 
                 socket.emit("upload-success", {fileName});
 
